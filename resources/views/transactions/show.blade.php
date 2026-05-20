@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between no-print">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Transaction Receipt Details') }}
             </h2>
@@ -11,10 +11,10 @@
         </div>
     </x-slot>
 
-    <div class="py-12">
+    <!-- Web Display Receipt (Beautiful UI) -->
+    <div class="py-12 no-print">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-lg sm:rounded-xl">
-                
                 <!-- Receipt Header -->
                 <div class="p-8 border-b border-gray-100 bg-gray-50 flex flex-col md:flex-row justify-between items-start md:items-center">
                     <div>
@@ -65,14 +65,152 @@
                     </div>
                 </div>
                 
-                <!-- Print Button (Optional) -->
+                <!-- Print Button -->
                 <div class="bg-gray-50 p-4 border-t border-gray-100 flex justify-end">
-                    <button onclick="window.print()" class="flex items-center text-gray-600 hover:text-indigo-600 font-medium transition">
+                    <button onclick="window.print()" class="flex items-center bg-indigo-600 text-white hover:bg-indigo-700 font-bold py-2 px-6 rounded-lg transition shadow-md">
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                        Print Receipt
+                        PRINT THERMAL RECEIPT
                     </button>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Hidden Thermal Receipt (Only visible on Print) -->
+    <div id="print-receipt" class="hidden">
+        <div class="receipt-header">
+            <h2>INVENTORY POS</h2>
+            <p>123 Main Street</p>
+            <p>City, Philippines</p>
+            <p>================================</p>
+            <p style="text-align: left;">Receipt : #{{ str_pad($transaction->id, 6, '0', STR_PAD_LEFT) }}</p>
+            <p style="text-align: left;">Date    : {{ $transaction->created_at->format('Y-m-d H:i') }}</p>
+            <p>================================</p>
+        </div>
+        
+        <table class="receipt-table">
+            <thead>
+                <tr>
+                    <th style="text-align: left;">ITEM</th>
+                    <th>QTY</th>
+                    <th>PRICE</th>
+                    <th style="text-align: right;">AMT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($transaction->items as $item)
+                <tr>
+                    <td style="text-align: left;">{{ Str::limit($item->item_name, 12) }}</td>
+                    <td style="text-align: center;">{{ $item->quantity }}</td>
+                    <td style="text-align: center;">{{ number_format($item->price, 2) }}</td>
+                    <td style="text-align: right;">{{ number_format($item->subtotal, 2) }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+        
+        <div class="receipt-footer">
+            <p>--------------------------------</p>
+            <div class="totals">
+                <span>TOTAL:</span>
+                <span>₱{{ number_format($transaction->total_amount, 2) }}</span>
+            </div>
+            <p>--------------------------------</p>
+            <p style="margin-top: 15px;">Thank you for your purchase!</p>
+            <p>Please come again.</p>
+        </div>
+    </div>
+
+    <style>
+        /* Base hidden state for the thermal receipt on screens */
+        #print-receipt {
+            display: none;
+        }
+
+        @media print {
+            /* Hide EVERYTHING by default */
+            body * {
+                visibility: hidden;
+            }
+            .no-print {
+                display: none !important;
+            }
+            
+            /* Setup the page specifically for 80mm POS Thermal Printer */
+            @page {
+                size: 80mm auto;
+                margin: 0;
+            }
+
+            /* Unhide ONLY the print receipt */
+            #print-receipt, #print-receipt * {
+                visibility: visible;
+            }
+
+            /* Style the thermal receipt layout */
+            #print-receipt {
+                display: block;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 75mm; /* slightly less than 80mm to account for printer margins */
+                padding: 2mm;
+                font-family: 'Courier New', Courier, monospace;
+                font-size: 12px;
+                line-height: 1.2;
+                color: #000;
+                background: #fff;
+            }
+
+            .receipt-header h2 {
+                font-size: 18px;
+                font-weight: bold;
+                margin: 0 0 5px 0;
+                text-align: center;
+                text-transform: uppercase;
+            }
+
+            .receipt-header p {
+                margin: 3px 0;
+                text-align: center;
+                font-size: 12px;
+            }
+
+            .receipt-table {
+                width: 100%;
+                margin: 10px 0;
+                border-collapse: collapse;
+            }
+
+            .receipt-table th {
+                border-bottom: 1px dashed #000;
+                padding-bottom: 5px;
+                margin-bottom: 5px;
+                font-size: 11px;
+            }
+
+            .receipt-table td {
+                padding: 4px 0;
+                vertical-align: top;
+                font-size: 11px;
+            }
+
+            .receipt-footer {
+                margin-top: 10px;
+            }
+            
+            .receipt-footer p {
+                margin: 3px 0;
+                text-align: center;
+            }
+            
+            .totals {
+                display: flex;
+                justify-content: space-between;
+                font-weight: bold;
+                font-size: 14px;
+                margin: 5px 0;
+            }
+        }
+    </style>
 </x-app-layout>
