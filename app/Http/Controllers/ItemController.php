@@ -10,7 +10,8 @@ class ItemController extends Controller
     public function index()
     {
         $items = Item::latest()->paginate(10);
-        return view('items.index', compact('items'));
+        $lowStockItems = Item::where('quantity', '<=', 10)->get();
+        return view('items.index', compact('items', 'lowStockItems'));
     }
 
     public function create()
