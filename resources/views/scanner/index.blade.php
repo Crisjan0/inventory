@@ -58,8 +58,11 @@
                             
                             <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-100 mb-4 flex justify-between items-center">
                                 <div>
-                                    <p class="text-indigo-900 font-bold text-lg" x-text="scannedItemData?.name"></p>
-                                    <p class="text-indigo-600 font-medium">₱<span x-text="parseFloat(scannedItemData?.price || 0).toFixed(2)"></span> each</p>
+                                    <p class="text-indigo-900 font-bold text-lg" x-text="scannedItemData?.item_name || scannedItemData?.name"></p>
+                                    <p class="text-indigo-600 font-medium mb-1">₱<span x-text="parseFloat(scannedItemData?.price || 0).toFixed(2)"></span> each</p>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold mt-1" :class="(scannedItemData?.quantity - quantityInput) > 10 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'">
+                                        Available Stock: <span x-text="scannedItemData?.quantity - quantityInput"></span>
+                                    </span>
                                 </div>
                                 <div class="text-right">
                                     <span class="text-sm text-indigo-400 font-semibold block mb-1">Subtotal</span>
@@ -90,16 +93,21 @@
 
                 <!-- Receipt / Scanned Items Section -->
                 <div class="w-full lg:w-1/2">
-                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg h-full flex flex-col min-h-[500px]">
-                        <div class="p-6 bg-gray-900 text-white rounded-t-lg flex justify-between items-center">
-                            <h3 class="text-xl font-bold tracking-wider flex items-center">
-                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                                RECEIPT
-                            </h3>
-                            <span class="text-sm font-medium bg-gray-800 px-3 py-1 rounded-full text-indigo-300" x-text="scannedItems.length + ' Items'"></span>
+                    <div class="bg-white overflow-hidden shadow-lg sm:rounded-xl h-full flex flex-col min-h-[500px]">
+                        
+                        <!-- Receipt Header -->
+                        <div class="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center rounded-t-xl">
+                            <div>
+                                <h3 class="text-2xl font-black text-gray-900 tracking-tight mb-1">Current Receipt</h3>
+                                <p class="text-sm text-gray-500 font-medium"><span x-text="scannedItems.length"></span> Items Scanned</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-gray-500 uppercase tracking-widest font-bold mb-1">Total Amount</p>
+                                <p class="text-3xl font-black text-indigo-700">₱<span x-text="totalAmount.toFixed(2)"></span></p>
+                            </div>
                         </div>
                         
-                        <div class="p-6 flex-1 bg-gray-50 overflow-y-auto max-h-[500px]">
+                        <div class="p-6 flex-1 bg-white overflow-y-auto max-h-[500px]">
                             <template x-if="scannedItems.length === 0">
                                 <div class="text-center py-12 text-gray-400 flex flex-col items-center h-full justify-center">
                                     <svg class="w-16 h-16 mb-4 opacity-30 text-indigo-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
@@ -108,32 +116,44 @@
                                 </div>
                             </template>
                             
-                            <ul class="space-y-3">
-                                <template x-for="(item, index) in scannedItems" :key="index">
-                                    <li class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex justify-between items-center transform transition duration-300 hover:-translate-y-1 hover:shadow-md">
-                                        <div>
-                                            <p class="font-bold text-gray-800 text-lg">
-                                                <span x-text="item.name"></span> 
-                                                <span class="text-sm font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded ml-2 border border-indigo-100">x<span x-text="item.purchase_quantity"></span></span>
-                                            </p>
-                                            <p class="text-xs text-gray-500 mt-1">ID: <span x-text="item.id"></span> | Stock Left: <span x-text="item.remaining_quantity"></span></p>
-                                        </div>
-                                        <div class="text-right">
-                                            <p class="font-bold text-gray-900 text-lg">₱<span x-text="parseFloat(item.subtotal).toFixed(2)"></span></p>
-                                            <p class="text-xs text-gray-400 font-medium">@ ₱<span x-text="parseFloat(item.price).toFixed(2)"></span> ea</p>
-                                        </div>
-                                    </li>
-                                </template>
-                            </ul>
+                            <div x-show="scannedItems.length > 0">
+                                <h4 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Items Purchased</h4>
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full">
+                                        <thead>
+                                            <tr class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                                                <th class="pb-3">Product Name</th>
+                                                <th class="pb-3 text-center">Price</th>
+                                                <th class="pb-3 text-center">Qty</th>
+                                                <th class="pb-3 text-right">Subtotal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100">
+                                            <template x-for="(item, index) in scannedItems" :key="index">
+                                                <tr class="hover:bg-gray-50 transition">
+                                                    <td class="py-4">
+                                                        <p class="font-bold text-gray-800" x-text="item.item_name || item.name"></p>
+                                                    </td>
+                                                    <td class="py-4 text-center text-gray-600 font-medium">₱<span x-text="parseFloat(item.price).toFixed(2)"></span></td>
+                                                    <td class="py-4 text-center">
+                                                        <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs font-bold">x<span x-text="item.purchase_quantity"></span></span>
+                                                    </td>
+                                                    <td class="py-4 text-right font-bold text-gray-900">₱<span x-text="parseFloat(item.subtotal).toFixed(2)"></span></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
                         
                         <!-- Total Area -->
-                        <div class="p-6 bg-white border-t border-gray-200">
-                            <div class="flex justify-between items-end mb-6">
-                                <span class="text-gray-500 font-bold text-sm tracking-widest uppercase">Total Amount</span>
-                                <span class="text-4xl font-black text-indigo-700 leading-none">₱<span x-text="totalAmount.toFixed(2)"></span></span>
+                        <div class="p-6 bg-gray-50 border-t border-gray-100 flex flex-col justify-end rounded-b-xl">
+                            <div class="flex justify-between items-center mb-6">
+                                <span class="text-gray-500 font-bold text-sm tracking-widest uppercase">Grand Total</span>
+                                <span class="text-3xl font-black text-indigo-700 leading-none">₱<span x-text="totalAmount.toFixed(2)"></span></span>
                             </div>
-                            <button @click="clearReceipt()" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-4 px-4 rounded-lg transition duration-200 uppercase tracking-widest text-sm flex justify-center items-center">
+                            <button @click="clearReceipt()" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-4 px-4 rounded-lg transition duration-200 uppercase tracking-widest text-sm flex justify-center items-center shadow-md">
                                 Complete Transaction
                                 <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                             </button>
@@ -214,15 +234,29 @@
                     this.html5QrCode.pause();
                     
                     try {
-                        let itemData = JSON.parse(decodedText);
+                        let qrData = JSON.parse(decodedText);
                         
-                        if(!itemData.id) {
+                        if(!qrData.id) {
                             throw new Error("Invalid QR data");
                         }
-                        
-                        // Show inline form instead of modal
-                        this.scannedItemData = itemData;
-                        this.quantityInput = 1;
+
+                        // Fetch real-time item data to get the current stock
+                        fetch(`/api/items/${qrData.id}`)
+                            .then(res => {
+                                if(!res.ok) throw new Error("Item not found");
+                                return res.json();
+                            })
+                            .then(itemData => {
+                                this.scannedItemData = itemData;
+                                this.quantityInput = 1;
+                            })
+                            .catch(err => {
+                                this.showStatus('Item not found in database', 'error');
+                                setTimeout(() => {
+                                    if(this.isScanning) this.html5QrCode.resume();
+                                    this.isProcessing = false;
+                                }, 2000);
+                            });
                         
                     } catch(e) {
                         this.showStatus('Invalid QR format', 'error');
@@ -244,48 +278,57 @@
                         alert("Quantity must be a valid number of at least 1");
                         return;
                     }
+                    
+                    if (this.quantityInput > this.scannedItemData.quantity) {
+                        this.showStatus('Not enough stock! Only ' + this.scannedItemData.quantity + ' left.', 'error');
+                        setTimeout(() => {
+                            if(this.isScanning) this.html5QrCode.resume();
+                            this.isProcessing = false;
+                        }, 2500);
+                        this.scannedItemData = null;
+                        return;
+                    }
 
-                    let processingId = this.scannedItemData.id;
-                    this.scannedItemData = null; // hide form immediately
-
-                    // Send to backend
-                    fetch('{{ route('scanner.scan') }}', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({ 
-                            id: processingId,
-                            quantity: this.quantityInput
-                        })
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            this.scannedItems.unshift(data.item); 
-                            this.showStatus(data.item.purchase_quantity + 'x ' + data.item.name + ' added!', 'success');
-                            
-                            setTimeout(() => {
-                                if(this.isScanning) this.html5QrCode.resume();
-                                this.isProcessing = false;
-                            }, 500);
-                        } else {
-                            this.showStatus(data.message, 'error');
+                    let existingItemIndex = this.scannedItems.findIndex(item => item.id === this.scannedItemData.id);
+                    
+                    if (existingItemIndex !== -1) {
+                        let currentQty = this.scannedItems[existingItemIndex].purchase_quantity;
+                        let newQty = currentQty + this.quantityInput;
+                        
+                        if (newQty > this.scannedItemData.quantity) {
+                            this.showStatus('Not enough stock! Only ' + (this.scannedItemData.quantity - currentQty) + ' left to add.', 'error');
                             setTimeout(() => {
                                 if(this.isScanning) this.html5QrCode.resume();
                                 this.isProcessing = false;
                             }, 2500);
+                            this.scannedItemData = null;
+                            return;
                         }
-                    })
-                    .catch(error => {
-                        this.showStatus('Error communicating with server', 'error');
-                        setTimeout(() => {
-                            if(this.isScanning) this.html5QrCode.resume();
-                            this.isProcessing = false;
-                        }, 2000);
-                    });
+                        
+                        this.scannedItems[existingItemIndex].purchase_quantity = newQty;
+                        this.scannedItems[existingItemIndex].subtotal = this.scannedItemData.price * newQty;
+                        this.showStatus(this.quantityInput + 'x ' + (this.scannedItemData.item_name || this.scannedItemData.name) + ' added! Total: ' + newQty, 'success');
+                    } else {
+                        // Add purchase calculations to the new item
+                        this.scannedItemData.purchase_quantity = this.quantityInput;
+                        this.scannedItemData.subtotal = this.scannedItemData.price * this.quantityInput;
+                        this.scannedItems.unshift(this.scannedItemData); 
+                        this.showStatus(this.scannedItemData.purchase_quantity + 'x ' + (this.scannedItemData.item_name || this.scannedItemData.name) + ' added!', 'success');
+                    }
+                    
+                    this.scannedItemData = null; // hide form immediately
+
+                    setTimeout(() => {
+                        // Important: some devices need a slight delay before resuming
+                        if(this.isScanning) {
+                            try {
+                                this.html5QrCode.resume();
+                            } catch(e) {
+                                console.error('Resume error', e);
+                            }
+                        }
+                        this.isProcessing = false;
+                    }, 500);
                 },
 
                 showStatus(msg, type) {
