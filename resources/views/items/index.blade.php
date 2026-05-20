@@ -28,7 +28,42 @@
                 </div>
             @endif
 
+            <!-- Statistical Report: Stock Levels -->
+            @if(isset($stockData) && count($stockData) > 0)
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
+                <div class="p-6 border-b border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        Stock Levels Statistical Report (Top 10 Highest Stock)
+                    </h3>
+                </div>
+                <div class="p-6">
+                    <div class="h-64 w-full relative">
+                        <canvas id="stockChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            @endif
+
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="p-6 text-gray-900 border-b border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <form action="{{ route('items.index') }}" method="GET" class="flex w-full md:w-96 shadow-sm rounded-lg">
+                        <div class="relative flex-grow focus-within:z-10">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            </div>
+                            <input type="text" name="search" value="{{ request('search') }}" class="focus:ring-indigo-500 focus:border-indigo-500 block w-full rounded-none rounded-l-lg pl-10 sm:text-sm border-gray-300" placeholder="Search by item name or ID...">
+                        </div>
+                        <button type="submit" class="-ml-px relative inline-flex items-center space-x-2 px-4 py-2 border border-gray-300 text-sm font-medium rounded-r-lg text-gray-700 bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500">
+                            Search
+                        </button>
+                        @if(request('search'))
+                            <a href="{{ route('items.index') }}" class="ml-3 inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-red-700 bg-red-100 hover:bg-red-200 focus:outline-none transition">
+                                Clear
+                            </a>
+                        @endif
+                    </form>
+                </div>
                 <div class="p-6 text-gray-900">
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200">
@@ -92,4 +127,46 @@
             </div>
         </div>
     </div>
+    
+    <!-- Chart.js Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if(document.getElementById('stockChart')) {
+                const ctx = document.getElementById('stockChart').getContext('2d');
+                const stockData = @json($stockData ?? []);
+                
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: stockData.map(item => item.item_name),
+                        datasets: [{
+                            label: 'Quantity in Stock',
+                            data: stockData.map(item => item.quantity),
+                            backgroundColor: 'rgba(79, 70, 229, 0.6)',
+                            borderColor: 'rgb(79, 70, 229)',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true,
+                                grid: { color: '#f3f4f6' }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
 </x-app-layout>

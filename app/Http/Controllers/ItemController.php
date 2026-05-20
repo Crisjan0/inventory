@@ -7,11 +7,24 @@ use Illuminate\Http\Request;
 
 class ItemController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $items = Item::latest()->paginate(10);
+        $search = $request->input('search');
+
+        $items = Item::when($search, function($query, $search) {
+            return $query->where('item_name', 'like', "%{$search}%")
+                         ->orWhere('id', 'like', "%{$search}%");
+        })->latest()->paginate(10);
+
+        if ($search) {
+            $items->appends(['search' => $search]);
+        }
+
         $lowStockItems = Item::where('quantity', '<=', 10)->get();
-        return view('items.index', compact('items', 'lowStockItems'));
+        
+        $stockData = Item::orderBy('quantity', 'desc')->take(10)->get(['item_name', 'quantity']);
+        
+        return view('items.index', compact('items', 'lowStockItems', 'search', 'stockData'));
     }
 
     public function create()
